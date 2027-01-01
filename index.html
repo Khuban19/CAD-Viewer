@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
     body { margin: 0; background: #e8eaed; }
     model-viewer { width: 100vw; height: 100vh; }
@@ -11,32 +11,42 @@
   <model-viewer id="viewer" src="Perfume_bottle.glb" 
     camera-controls auto-rotate 
     orientation="0deg 0deg -65deg"
-    camera-orbit="0deg 80deg 105%"
+    camera-orbit="35deg 80deg 105%"
     environment-image="neutral" 
-    exposure="1.0" 
+    exposure="0.95" 
     tone-mapping="neutral" 
-    shadow-intensity="0.7">
+    shadow-intensity="0.75">
   </model-viewer>
 
   <script>
     const viewer = document.getElementById('viewer');
     viewer.addEventListener('load', () => {
       for (const mat of viewer.model.materials) {
-        // Keep your exact original RGB color from SOLIDWORKS!
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
         
-        // 1. Dark royal-blue glass bottle (keeps deep blue color, adds clear glass transparency)
-        if (b > 0.3 && r < 0.25 && g < 0.25) {
+        // 1. Inner pinkish perfume liquid (has noticeable red/pink channel)
+        if (r > 0.25 && r > g * 1.2) {
           mat.setAlphaMode('BLEND');
-          mat.pbrMetallicRoughness.setBaseColorFactor([r, g, b, 0.28]);
+          mat.setDoubleSided(false);
+          // Warm rose-pink tint so it glows through the blue glass like your reference
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.85, 0.25, 0.55, 0.65]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.15);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+        }
+        // 2. Main deep cobalt-blue glass bottle (dark blue, low red/green)
+        else if (b > 0.3 && r <= 0.25 && g < 0.25) {
+          mat.setAlphaMode('BLEND');
+          mat.setDoubleSided(false);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.02, 0.06, 0.52, 0.45]);
           mat.pbrMetallicRoughness.setRoughnessFactor(0.12);
           mat.pbrMetallicRoughness.setMetallicFactor(0.05);
         }
-        // 2. Frosted indigo cap (keeps original cap color, slightly more solid than the bottle)
-        else if (b > 0.4 && (r >= 0.25 || g >= 0.25)) {
+        // 3. Frosted indigo cap (light blue-violet)
+        else if (b > 0.4 && g >= 0.25) {
           mat.setAlphaMode('BLEND');
-          mat.pbrMetallicRoughness.setBaseColorFactor([r, g, b, 0.42]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.3);
+          mat.setDoubleSided(false);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.28, 0.34, 0.72, 0.50]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.35);
           mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
       }
@@ -44,4 +54,3 @@
   </script>
 </body>
 </html>
-
