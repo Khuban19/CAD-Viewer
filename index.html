@@ -9,7 +9,7 @@
       position: absolute; top: 12px; right: 12px;
       background: rgba(255, 255, 255, 0.94); padding: 10px 12px;
       border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.15);
-      font-size: 11px; color: #222; z-index: 20; width: 210px;
+      font-size: 11px; color: #222; z-index: 20; width: 220px;
       display: flex; flex-direction: column; gap: 6px;
     }
     .panel label { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
@@ -17,14 +17,16 @@
     .panel select, .panel button { font-size: 11px; padding: 4px 8px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer; }
     .controls {
       position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 6px; background: rgba(255,255,255,0.94);
-      padding: 6px 12px; border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+      background: rgba(255,255,255,0.94); padding: 6px 12px;
+      border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); z-index: 10;
     }
     .controls button {
-      border: none; background: #f1f3f5; padding: 6px 12px; border-radius: 999px;
+      border: none; background: #f1f3f5; padding: 6px 11px; border-radius: 999px;
       font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .controls button:hover { background: #dfe3e8; }
+    #readout { font-family: monospace; font-size: 10px; background: #f4f4f4; padding: 4px; border-radius: 4px; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -32,28 +34,31 @@
     camera-controls
     min-camera-orbit="-Infinity 0deg auto"
     max-camera-orbit="Infinity 180deg auto"
-    orientation="0deg 0deg -62deg"
-    camera-orbit="-180deg 84deg 120%"
+    orientation="0deg 0deg 28deg"
+    camera-orbit="-180deg 85deg 120%"
     environment-image="legacy" 
-    exposure="0.85" 
+    exposure="1.35" 
     shadow-intensity="0.35"
     shadow-softness="1">
   </model-viewer>
 
   <div class="panel" id="panel">
     <label>Part: <select id="matSelect"></select></label>
-    <label>Color: <input type="color" id="colorPick" value="#040b38"></label>
-    <label>Opacity: <input type="range" id="alphaSl" min="0.05" max="1" step="0.05" value="0.38"></label>
-    <label>Gloss: <input type="range" id="roughSl" min="0.05" max="1" step="0.05" value="0.55"></label>
-    <label>Light: <input type="range" id="expSl" min="0.4" max="1.6" step="0.05" value="0.85"></label>
+    <label>Color: <input type="color" id="colorPick" value="#030a3b"></label>
+    <label>Opacity: <input type="range" id="alphaSl" min="0.05" max="1" step="0.05" value="0.45"></label>
+    <label>Gloss: <input type="range" id="roughSl" min="0.05" max="1" step="0.05" value="0.40"></label>
+    <label>Light: <input type="range" id="expSl" min="0.4" max="1.8" step="0.05" value="1.35"></label>
+    <div id="readout">orientation="0deg 0deg 28deg"</div>
     <button onclick="document.getElementById('panel').style.display='none'">Hide Panel (for Notion)</button>
   </div>
 
   <div class="controls">
     <button onclick="turn(-20)">◀ Left</button>
     <button onclick="turn(20)">Right ▶</button>
-    <button onclick="tilt(-3)">Tilt ↺</button>
-    <button onclick="tilt(3)">Tilt ↻</button>
+    <button onclick="rotAxis('x', 90)">Stand X +90°</button>
+    <button onclick="rotAxis('z', 90)">Stand Z +90°</button>
+    <button onclick="rotAxis('z', -5)">Nudge -5°</button>
+    <button onclick="rotAxis('z', 5)">Nudge +5°</button>
     <button onclick="viewer.autoRotate = !viewer.autoRotate">Spin</button>
   </div>
 
@@ -64,10 +69,30 @@
     const alphaSl = document.getElementById('alphaSl');
     const roughSl = document.getElementById('roughSl');
     const expSl = document.getElementById('expSl');
+    const readout = document.getElementById('readout');
 
-    let theta = -180, roll = -62;
-    function turn(d) { viewer.autoRotate = false; theta += d; viewer.cameraOrbit = `${theta}deg 84deg 120%`; }
-    function tilt(d) { roll += d; viewer.orientation = `0deg 0deg ${roll}deg`; }
+    let theta = -180;
+    let ox = 0, oy = 0, oz = 28; // +90deg from your -62deg screenshot stands the bottle vertically!
+
+    function updateOrientation() {
+      const str = `${ox}deg ${oy}deg ${oz}deg`;
+      viewer.orientation = str;
+      readout.textContent = `orientation="${str}" | orbit="${theta}deg"`;
+    }
+
+    function rotAxis(axis, deg) {
+      if (axis === 'x') ox = (ox + deg) % 360;
+      if (axis === 'y') oy = (oy + deg) % 360;
+      if (axis === 'z') oz = (oz + deg) % 360;
+      updateOrientation();
+    }
+
+    function turn(d) {
+      viewer.autoRotate = false;
+      theta += d;
+      viewer.cameraOrbit = `${theta}deg 85deg 120%`;
+      updateOrientation();
+    }
 
     function hexToRgb(hex) {
       const n = parseInt(hex.slice(1), 16);
@@ -95,8 +120,19 @@
         opt.value = i;
         opt.textContent = `Material ${i} (${m.name || 'part'})`;
         matSelect.appendChild(opt);
+
+        // Pre-apply the exact Material 4 (blue glass) values you dialed in from your screenshot!
+        if (i === 4 || (m.name && m.name.toLowerCase().includes('blue glass'))) {
+          matSelect.value = i;
+          m.setAlphaMode('BLEND');
+          m.setDoubleSided(false);
+          m.pbrMetallicRoughness.setBaseColorFactor([0.012, 0.039, 0.23, 0.45]);
+          m.pbrMetallicRoughness.setRoughnessFactor(0.40);
+          m.pbrMetallicRoughness.setMetallicFactor(0);
+        }
       });
     });
   </script>
 </body>
 </html>
+
