@@ -30,7 +30,7 @@
       white-space: nowrap;
     }
     .controls button:hover { background: #dfe3e8; }
-    .controls button.active { background: #0d1b5e; color: #fff; }
+    .controls button.active { background: #0a143d; color: #fff; }
   </style>
 </head>
 <body>
@@ -38,10 +38,10 @@
     camera-controls
     min-camera-orbit="-Infinity 0deg auto"
     max-camera-orbit="Infinity 180deg auto"
-    orientation="0deg 0deg -90deg"
-    camera-orbit="0deg 85deg 115%"
+    orientation="0deg 0deg -65deg"
+    camera-orbit="-75deg 82deg 120%"
     environment-image="neutral" 
-    exposure="0.9" 
+    exposure="0.95" 
     tone-mapping="neutral" 
     shadow-intensity="0.4">
   </model-viewer>
@@ -58,13 +58,14 @@
   <script>
     const viewer = document.getElementById('viewer');
     const spinBtn = document.getElementById('spinBtn');
-    let theta = 0;
-    let phi = 85;
+    // Start at -75deg so "Eternal Hour" faces straight toward the camera
+    let theta = -75;
+    let phi = 82;
 
     function updateOrbit() {
       viewer.autoRotate = false;
       spinBtn.classList.remove('active');
-      viewer.cameraOrbit = `${theta}deg ${phi}deg 115%`;
+      viewer.cameraOrbit = `${theta}deg ${phi}deg 120%`;
     }
 
     function turn(delta) {
@@ -78,8 +79,8 @@
     }
 
     function resetFront() {
-      theta = 0;
-      phi = 85;
+      theta = -75;
+      phi = 82;
       updateOrbit();
     }
 
@@ -89,38 +90,41 @@
     }
 
     viewer.addEventListener('load', () => {
-      // Find the largest/darkest blue material (the main bottle body) and leave cap/atomizer untouched
-      let bottleMat = null;
-      let lowestBrightness = Infinity;
+      const blueMats = [];
+      const nonBlueMats = [];
 
       for (const mat of viewer.model.materials) {
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
-
-        // Inner pinkish liquid -> make light pinkish & translucent
-        if (r > 0.25 && r > g * 1.15 && r > b * 0.8) {
-          mat.setAlphaMode('BLEND');
-          mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.96, 0.52, 0.74, 0.72]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.25);
-          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
-        }
-        // Track the darkest blue material (main bottle body) without touching the lighter cap
-        else if (b > 0.25 && b > r * 1.2) {
-          const brightness = r + g + b;
-          if (brightness < lowestBrightness) {
-            lowestBrightness = brightness;
-            bottleMat = mat;
-          }
+        if (b > r * 1.2 && b > 0.25) {
+          blueMats.push({ mat, brightness: r + g + b });
+        } else {
+          nonBlueMats.push({ mat, r, g, b });
         }
       }
 
-      // Apply deep navy blue glass ONLY to the main bottle body
-      if (bottleMat) {
-        bottleMat.setAlphaMode('BLEND');
-        bottleMat.setDoubleSided(false);
-        bottleMat.pbrMetallicRoughness.setBaseColorFactor([0.008, 0.025, 0.30, 0.55]);
-        bottleMat.pbrMetallicRoughness.setRoughnessFactor(0.18);
-        bottleMat.pbrMetallicRoughness.setMetallicFactor(0.0);
+      // 1. Main bottle -> Deep midnight navy blue, semi-transparent so inner liquid & tube show
+      blueMats.sort((a, b) => a.brightness - b.brightness);
+      if (blueMats.length >= 1) {
+        const bottle = blueMats[0].mat;
+        bottle.setAlphaMode('BLEND');
+        bottle.setDoubleSided(false);
+        bottle.pbrMetallicRoughness.setBaseColorFactor([0.012, 0.024, 0.16, 0.50]);
+        bottle.pbrMetallicRoughness.setRoughnessFactor(0.55);
+        bottle.pbrMetallicRoughness.setMetallicFactor(0.0);
+        if (bottle.setSpecularFactor) bottle.setSpecularFactor(0.1);
+      }
+
+      // 2. Inner pinkish liquid -> Light pink glow visible inside the navy glass
+      for (const item of nonBlueMats) {
+        const { mat, r, g, b } = item;
+        const isPureWhite = (r > 0.85 && g > 0.85 && b > 0.85);
+        if (!isPureWhite) {
+          mat.setAlphaMode('BLEND');
+          mat.setDoubleSided(false);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.95, 0.55, 0.72, 0.68]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.35);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+        }
       }
     });
   </script>
