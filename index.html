@@ -11,19 +11,22 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 6px;
-      background: rgba(255, 255, 255, 0.92);
-      padding: 6px 12px;
-      border-radius: 999px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+      background: rgba(255, 255, 255, 0.94);
+      padding: 8px 14px;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
       z-index: 10;
+      max-width: 92vw;
     }
     .controls button {
       border: none;
       background: #f1f3f5;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       color: #1f2328;
       cursor: pointer;
@@ -38,8 +41,8 @@
     camera-controls
     min-camera-orbit="-Infinity 0deg auto"
     max-camera-orbit="Infinity 180deg auto"
-    orientation="0deg 0deg -65deg"
-    camera-orbit="-75deg 82deg 120%"
+    orientation="0deg 0deg -62deg"
+    camera-orbit="-145deg 84deg 120%"
     environment-image="neutral" 
     exposure="0.95" 
     tone-mapping="neutral" 
@@ -47,20 +50,23 @@
   </model-viewer>
 
   <div class="controls">
-    <button onclick="turn(-30)">◀ Left</button>
+    <button onclick="turn(-20)">◀ Left</button>
     <button onclick="resetFront()">Front</button>
-    <button onclick="turn(30)">Right ▶</button>
-    <button onclick="tilt(-25)">▲ Top</button>
-    <button onclick="tilt(25)">▼ Bottom</button>
+    <button onclick="turn(20)">Right ▶</button>
+    <button onclick="adjustTilt(-3)">Tilt ↺</button>
+    <button onclick="adjustTilt(3)">Tilt ↻</button>
     <button id="spinBtn" onclick="toggleSpin()">Auto-Spin</button>
   </div>
 
   <script>
     const viewer = document.getElementById('viewer');
     const spinBtn = document.getElementById('spinBtn');
-    // Start at -75deg so "Eternal Hour" faces straight toward the camera
-    let theta = -75;
-    let phi = 82;
+
+    // -145deg brings "Eternal Hour" directly to the center
+    let theta = -145;
+    let phi = 84;
+    // -62deg removes the remaining slight lean so the base sits completely flat
+    let roll = -62;
 
     function updateOrbit() {
       viewer.autoRotate = false;
@@ -73,14 +79,14 @@
       updateOrbit();
     }
 
-    function tilt(delta) {
-      phi = Math.max(5, Math.min(175, phi + delta));
-      updateOrbit();
+    function adjustTilt(delta) {
+      roll += delta;
+      viewer.orientation = `0deg 0deg ${roll}deg`;
     }
 
     function resetFront() {
-      theta = -75;
-      phi = 82;
+      theta = -145;
+      phi = 84;
       updateOrbit();
     }
 
@@ -90,42 +96,28 @@
     }
 
     viewer.addEventListener('load', () => {
-      const blueMats = [];
-      const nonBlueMats = [];
-
-      for (const mat of viewer.model.materials) {
+      // Log every material name & color to console and apply deep navy + light pink liquid
+      viewer.model.materials.forEach((mat, idx) => {
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
-        if (b > r * 1.2 && b > 0.25) {
-          blueMats.push({ mat, brightness: r + g + b });
-        } else {
-          nonBlueMats.push({ mat, r, g, b });
-        }
-      }
 
-      // 1. Main bottle -> Deep midnight navy blue, semi-transparent so inner liquid & tube show
-      blueMats.sort((a, b) => a.brightness - b.brightness);
-      if (blueMats.length >= 1) {
-        const bottle = blueMats[0].mat;
-        bottle.setAlphaMode('BLEND');
-        bottle.setDoubleSided(false);
-        bottle.pbrMetallicRoughness.setBaseColorFactor([0.012, 0.024, 0.16, 0.50]);
-        bottle.pbrMetallicRoughness.setRoughnessFactor(0.55);
-        bottle.pbrMetallicRoughness.setMetallicFactor(0.0);
-        if (bottle.setSpecularFactor) bottle.setSpecularFactor(0.1);
-      }
-
-      // 2. Inner pinkish liquid -> Light pink glow visible inside the navy glass
-      for (const item of nonBlueMats) {
-        const { mat, r, g, b } = item;
-        const isPureWhite = (r > 0.85 && g > 0.85 && b > 0.85);
-        if (!isPureWhite) {
+        // 1. Main bottle glass (dark/saturated blue) -> Deep Navy Blue, 45% opacity so inner pink liquid is clearly visible
+        if (b > 0.35 && r < 0.25 && g < 0.25) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.95, 0.55, 0.72, 0.68]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.35);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.008, 0.018, 0.14, 0.45]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.50);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+          if (mat.setSpecularFactor) mat.setSpecularFactor(0.08);
+        }
+        // 2. Inner liquid (non-white, non-dark-blue material) -> Light Pinkish glow
+        else if (!(r > 0.8 && g > 0.8 && b > 0.8) && !(b > 0.35 && g >= 0.25)) {
+          mat.setAlphaMode('BLEND');
+          mat.setDoubleSided(false);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.98, 0.48, 0.70, 0.78]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.30);
           mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
-      }
+      });
     });
   </script>
 </body>
