@@ -3,30 +3,41 @@
 <head>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
-    body { margin: 0; background: #f2f4f7; }
+    body { margin: 0; background: #eaedf0; }
     model-viewer { width: 100vw; height: 100vh; }
   </style>
 </head>
 <body>
   <model-viewer id="viewer" src="Perfume_bottle.glb" 
     camera-controls auto-rotate 
+    camera-orbit="0deg 75deg 105%"
     environment-image="neutral" 
-    exposure="1.1" 
+    exposure="1.2" 
     tone-mapping="neutral" 
-    shadow-intensity="0.8">
+    shadow-intensity="0.6">
   </model-viewer>
 
   <script>
     const viewer = document.getElementById('viewer');
     viewer.addEventListener('load', () => {
       for (const mat of viewer.model.materials) {
-        // Detects the dark blue outer bottle material and turns it into clear tinted glass
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
-        if (b > r * 1.5 && b > g * 1.5) {
+        
+        // 1. Main dark cobalt-blue glass bottle body (dark blue, very low red/green)
+        if (b > 0.3 && r < 0.25 && g < 0.25) {
           mat.setAlphaMode('BLEND');
-          mat.pbrMetallicRoughness.setBaseColorFactor([r, g, b, 0.28]); // 0.28 = 28% opacity
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.08);
-          mat.pbrMetallicRoughness.setMetallicFactor(0.05);
+          // Lighten the blue slightly so it looks like tinted glass instead of opaque ink
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.12, 0.16, 0.75, 0.22]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.15);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+          mat.setIor(1.5);
+        }
+        // 2. Light-blue frosted cap (higher red/green values)
+        else if (b > 0.4 && (r >= 0.25 || g >= 0.25)) {
+          mat.setAlphaMode('BLEND');
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.45, 0.52, 0.85, 0.35]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.35);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
       }
     });
