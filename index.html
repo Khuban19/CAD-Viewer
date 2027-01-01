@@ -44,9 +44,10 @@
     orientation="0deg 0deg -62deg"
     camera-orbit="-145deg 84deg 120%"
     environment-image="neutral" 
-    exposure="0.95" 
+    exposure="0.75" 
     tone-mapping="neutral" 
-    shadow-intensity="0.4">
+    shadow-intensity="0.3"
+    shadow-softness="1.0">
   </model-viewer>
 
   <div class="controls">
@@ -62,10 +63,8 @@
     const viewer = document.getElementById('viewer');
     const spinBtn = document.getElementById('spinBtn');
 
-    // -145deg brings "Eternal Hour" directly to the center
     let theta = -145;
     let phi = 84;
-    // -62deg removes the remaining slight lean so the base sits completely flat
     let roll = -62;
 
     function updateOrbit() {
@@ -96,26 +95,25 @@
     }
 
     viewer.addEventListener('load', () => {
-      // Log every material name & color to console and apply deep navy + light pink liquid
-      viewer.model.materials.forEach((mat, idx) => {
+      viewer.model.materials.forEach((mat) => {
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
 
-        // 1. Main bottle glass (dark/saturated blue) -> Deep Navy Blue, 45% opacity so inner pink liquid is clearly visible
+        // Kill sharp specular hotspots across ALL materials
+        mat.pbrMetallicRoughness.setRoughnessFactor(1.0);
+        mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+        if (mat.setSpecularFactor) mat.setSpecularFactor(0.0);
+
+        // 1. Main bottle glass -> Deep Navy Blue, 45% opacity so inner pink liquid shows clearly
         if (b > 0.35 && r < 0.25 && g < 0.25) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
           mat.pbrMetallicRoughness.setBaseColorFactor([0.008, 0.018, 0.14, 0.45]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.50);
-          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
-          if (mat.setSpecularFactor) mat.setSpecularFactor(0.08);
         }
-        // 2. Inner liquid (non-white, non-dark-blue material) -> Light Pinkish glow
+        // 2. Inner liquid -> Light Pinkish glow
         else if (!(r > 0.8 && g > 0.8 && b > 0.8) && !(b > 0.35 && g >= 0.25)) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
           mat.pbrMetallicRoughness.setBaseColorFactor([0.98, 0.48, 0.70, 0.78]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.30);
-          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
       });
     });
