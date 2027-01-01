@@ -3,7 +3,7 @@
 <head>
    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
-    body { margin: 0; background: #e8eaed; }
+    body { margin: 0; background: #e6e7e9; }
     model-viewer { width: 100vw; height: 100vh; }
   </style>
 </head>
@@ -11,11 +11,11 @@
   <model-viewer id="viewer" src="Perfume_bottle.glb" 
     camera-controls auto-rotate 
     orientation="0deg 0deg -65deg"
-    camera-orbit="35deg 80deg 105%"
+    camera-orbit="-25deg 78deg 105%"
     environment-image="neutral" 
     exposure="0.95" 
     tone-mapping="neutral" 
-    shadow-intensity="0.75">
+    shadow-intensity="0.4">
   </model-viewer>
 
   <script>
@@ -23,34 +23,45 @@
     viewer.addEventListener('load', () => {
       for (const mat of viewer.model.materials) {
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
-        
-        // 1. Inner pinkish perfume liquid (has noticeable red/pink channel)
-        if (r > 0.25 && r > g * 1.2) {
+        const name = (mat.name || '').toLowerCase();
+
+        // 1. White parts (Eternal Hour text, dip tube, atomizer pump) -> keep bright white inside glass
+        if (r > 0.7 && g > 0.7 && b > 0.7) {
+          mat.setAlphaMode('OPAQUE');
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.95, 0.95, 0.97, 1.0]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.6);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+          mat.setEmissiveFactor([0.25, 0.25, 0.28]); // prevents dark blue glass from dimming the white tube/text
+        }
+        // 2. Inner pinkish/magenta liquid -> warm rose-violet glow inside the lower half
+        else if ((r > 0.2 && r > g * 1.15) || name.includes('liquid') || name.includes('pink')) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
-          // Warm rose-pink tint so it glows through the blue glass like your reference
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.85, 0.25, 0.55, 0.65]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.15);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.55, 0.12, 0.52, 0.85]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.9);
           mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
-        // 2. Main deep cobalt-blue glass bottle (dark blue, low red/green)
+        // 3. Main deep cobalt-navy glass bottle -> rich dark blue, zero white glare blobs
         else if (b > 0.3 && r <= 0.25 && g < 0.25) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.02, 0.06, 0.52, 0.45]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.12);
-          mat.pbrMetallicRoughness.setMetallicFactor(0.05);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.004, 0.012, 0.36, 0.74]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.88);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+          if (mat.setSpecularFactor) mat.setSpecularFactor(0.05);
         }
-        // 3. Frosted indigo cap (light blue-violet)
-        else if (b > 0.4 && g >= 0.25) {
+        // 4. Frosted periwinkle-indigo cap -> semi-transparent matte cap
+        else if (b > 0.35) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.28, 0.34, 0.72, 0.50]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.35);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.22, 0.26, 0.58, 0.55]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.75);
           mat.pbrMetallicRoughness.setMetallicFactor(0.0);
+          if (mat.setSpecularFactor) mat.setSpecularFactor(0.05);
         }
       }
     });
   </script>
 </body>
 </html>
+
