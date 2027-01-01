@@ -7,18 +7,18 @@
     model-viewer { width: 100vw; height: 100vh; }
     .panel {
       position: absolute; top: 12px; right: 12px;
-      background: rgba(255, 255, 255, 0.94); padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.95); padding: 10px 12px;
       border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.15);
       font-size: 11px; color: #222; z-index: 20; width: 220px;
       display: flex; flex-direction: column; gap: 6px;
     }
     .panel label { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
     .panel input[type="range"] { width: 105px; }
-    .panel select, .panel button { font-size: 11px; padding: 4px 8px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer; }
+    .panel select, .panel button { font-size: 11px; padding: 5px 8px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer; }
     .controls {
       position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
       display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-      background: rgba(255,255,255,0.94); padding: 6px 12px;
+      background: rgba(255,255,255,0.95); padding: 6px 12px;
       border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); z-index: 10;
     }
     .controls button {
@@ -26,7 +26,6 @@
       font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .controls button:hover { background: #dfe3e8; }
-    #readout { font-family: monospace; font-size: 10px; background: #f4f4f4; padding: 4px; border-radius: 4px; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -34,8 +33,8 @@
     camera-controls
     min-camera-orbit="-Infinity 0deg auto"
     max-camera-orbit="Infinity 180deg auto"
-    orientation="0deg 0deg 28deg"
-    camera-orbit="-180deg 85deg 120%"
+    orientation="-90deg 0deg 0deg"
+    camera-orbit="0deg 85deg 120%"
     environment-image="legacy" 
     exposure="1.35" 
     shadow-intensity="0.35"
@@ -48,17 +47,16 @@
     <label>Opacity: <input type="range" id="alphaSl" min="0.05" max="1" step="0.05" value="0.45"></label>
     <label>Gloss: <input type="range" id="roughSl" min="0.05" max="1" step="0.05" value="0.40"></label>
     <label>Light: <input type="range" id="expSl" min="0.4" max="1.8" step="0.05" value="1.35"></label>
-    <div id="readout">orientation="0deg 0deg 28deg"</div>
     <button onclick="document.getElementById('panel').style.display='none'">Hide Panel (for Notion)</button>
   </div>
 
   <div class="controls">
-    <button onclick="turn(-20)">◀ Left</button>
-    <button onclick="turn(20)">Right ▶</button>
-    <button onclick="rotAxis('x', 90)">Stand X +90°</button>
-    <button onclick="rotAxis('z', 90)">Stand Z +90°</button>
-    <button onclick="rotAxis('z', -5)">Nudge -5°</button>
-    <button onclick="rotAxis('z', 5)">Nudge +5°</button>
+    <button onclick="turn(-25)">◀ Left</button>
+    <button onclick="turn(25)">Right ▶</button>
+    <button onclick="setPose(-90, 0, 0)">Pose 1</button>
+    <button onclick="setPose(90, 0, 0)">Pose 2</button>
+    <button onclick="setPose(0, -90, 0)">Pose 3</button>
+    <button onclick="setPose(0, 90, 0)">Pose 4</button>
     <button onclick="viewer.autoRotate = !viewer.autoRotate">Spin</button>
   </div>
 
@@ -69,29 +67,19 @@
     const alphaSl = document.getElementById('alphaSl');
     const roughSl = document.getElementById('roughSl');
     const expSl = document.getElementById('expSl');
-    const readout = document.getElementById('readout');
 
-    let theta = -180;
-    let ox = 0, oy = 0, oz = 28; // +90deg from your -62deg screenshot stands the bottle vertically!
-
-    function updateOrientation() {
-      const str = `${ox}deg ${oy}deg ${oz}deg`;
-      viewer.orientation = str;
-      readout.textContent = `orientation="${str}" | orbit="${theta}deg"`;
-    }
-
-    function rotAxis(axis, deg) {
-      if (axis === 'x') ox = (ox + deg) % 360;
-      if (axis === 'y') oy = (oy + deg) % 360;
-      if (axis === 'z') oz = (oz + deg) % 360;
-      updateOrientation();
-    }
+    let theta = 0;
 
     function turn(d) {
       viewer.autoRotate = false;
       theta += d;
       viewer.cameraOrbit = `${theta}deg 85deg 120%`;
-      updateOrientation();
+    }
+
+    function setPose(x, y, z) {
+      viewer.orientation = `${x}deg ${y}deg ${z}deg`;
+      theta = 0;
+      viewer.cameraOrbit = `0deg 85deg 120%`;
     }
 
     function hexToRgb(hex) {
@@ -121,7 +109,6 @@
         opt.textContent = `Material ${i} (${m.name || 'part'})`;
         matSelect.appendChild(opt);
 
-        // Pre-apply the exact Material 4 (blue glass) values you dialed in from your screenshot!
         if (i === 4 || (m.name && m.name.toLowerCase().includes('blue glass'))) {
           matSelect.value = i;
           m.setAlphaMode('BLEND');
@@ -135,4 +122,5 @@
   </script>
 </body>
 </html>
+
 
