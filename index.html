@@ -3,7 +3,7 @@
 <head>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
-    body { margin: 0; background: #e6e7e9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
+    body { margin: 0; background: #e8eaed; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
     model-viewer { width: 100vw; height: 100vh; }
     .controls {
       position: absolute;
@@ -12,124 +12,117 @@
       transform: translateX(-50%);
       display: flex;
       gap: 6px;
-      background: rgba(255, 255, 255, 0.9);
-      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 6px 12px;
       border-radius: 999px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
       z-index: 10;
     }
     .controls button {
       border: none;
-      background: transparent;
-      padding: 5px 10px;
+      background: #f1f3f5;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 600;
       color: #1f2328;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .controls button:hover { background: rgba(0, 0, 0, 0.08); }
-    .controls button.active { background: #101d6b; color: #fff; }
+    .controls button:hover { background: #dfe3e8; }
+    .controls button.active { background: #0d1b5e; color: #fff; }
   </style>
 </head>
 <body>
   <model-viewer id="viewer" src="Perfume_bottle.glb" 
     camera-controls
-    auto-rotate
-    auto-rotate-delay="1500"
-    rotation-per-second="30deg"
     min-camera-orbit="-Infinity 0deg auto"
     max-camera-orbit="Infinity 180deg auto"
-    orientation="0deg 0deg 25deg"
-    camera-orbit="0deg 80deg 115%"
+    orientation="0deg 0deg -90deg"
+    camera-orbit="0deg 85deg 115%"
     environment-image="neutral" 
-    exposure="1.0" 
+    exposure="0.9" 
     tone-mapping="neutral" 
     shadow-intensity="0.4">
   </model-viewer>
 
   <div class="controls">
-    <button onclick="setView('0deg 80deg 115%')">Front</button>
-    <button onclick="setView('90deg 80deg 115%')">Right</button>
-    <button onclick="setView('180deg 80deg 115%')">Back</button>
-    <button onclick="setView('-90deg 80deg 115%')">Left</button>
-    <button onclick="setView('0deg 5deg 115%')">Top</button>
-    <button onclick="setView('0deg 175deg 115%')">Bottom</button>
-    <button id="spinBtn" class="active" onclick="toggleSpin()">Spin: On</button>
+    <button onclick="turn(-30)">◀ Left</button>
+    <button onclick="resetFront()">Front</button>
+    <button onclick="turn(30)">Right ▶</button>
+    <button onclick="tilt(-25)">▲ Top</button>
+    <button onclick="tilt(25)">▼ Bottom</button>
+    <button id="spinBtn" onclick="toggleSpin()">Auto-Spin</button>
   </div>
 
   <script>
     const viewer = document.getElementById('viewer');
     const spinBtn = document.getElementById('spinBtn');
+    let theta = 0;
+    let phi = 85;
 
-    function setView(orbit) {
+    function updateOrbit() {
       viewer.autoRotate = false;
       spinBtn.classList.remove('active');
-      spinBtn.textContent = 'Spin: Off';
-      viewer.cameraOrbit = orbit;
+      viewer.cameraOrbit = `${theta}deg ${phi}deg 115%`;
+    }
+
+    function turn(delta) {
+      theta += delta;
+      updateOrbit();
+    }
+
+    function tilt(delta) {
+      phi = Math.max(5, Math.min(175, phi + delta));
+      updateOrbit();
+    }
+
+    function resetFront() {
+      theta = 0;
+      phi = 85;
+      updateOrbit();
     }
 
     function toggleSpin() {
       viewer.autoRotate = !viewer.autoRotate;
       spinBtn.classList.toggle('active', viewer.autoRotate);
-      spinBtn.textContent = viewer.autoRotate ? 'Spin: On' : 'Spin: Off';
     }
 
     viewer.addEventListener('load', () => {
-      // Sort blue materials by brightness so we NEVER swap bottle and cap again!
-      const blueMats = [];
+      // Find the largest/darkest blue material (the main bottle body) and leave cap/atomizer untouched
+      let bottleMat = null;
+      let lowestBrightness = Infinity;
 
       for (const mat of viewer.model.materials) {
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
 
-        // 1. White parts (Eternal Hour text, dip tube, atomizer nozzle)
-        if (r > 0.7 && g > 0.7 && b > 0.7) {
-          mat.setAlphaMode('OPAQUE');
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.96, 0.96, 0.98, 1.0]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.5);
-          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
-          mat.setEmissiveFactor([0.3, 0.3, 0.35]);
-        }
-        // 2. Inner pinkish liquid
-        else if (r > 0.25 && r > g * 1.15) {
+        // Inner pinkish liquid -> make light pinkish & translucent
+        if (r > 0.25 && r > g * 1.15 && r > b * 0.8) {
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.75, 0.18, 0.58, 0.85]);
-          mat.pbrMetallicRoughness.setRoughnessFactor(0.7);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.96, 0.52, 0.74, 0.72]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.25);
           mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
-        // Collect all blue materials
-        else if (b > 0.25) {
-          blueMats.push({ mat, brightness: r + g + b });
+        // Track the darkest blue material (main bottle body) without touching the lighter cap
+        else if (b > 0.25 && b > r * 1.2) {
+          const brightness = r + g + b;
+          if (brightness < lowestBrightness) {
+            lowestBrightness = brightness;
+            bottleMat = mat;
+          }
         }
       }
 
-      // Darkest blue = main bottle glass; Lighter blue = frosted cap
-      blueMats.sort((a, b) => a.brightness - b.brightness);
-
-      if (blueMats.length >= 1) {
-        const bottle = blueMats[0].mat;
-        bottle.setAlphaMode('BLEND');
-        bottle.setDoubleSided(false);
-        // Deep cobalt blue at 0.42 opacity so inner tube & pink liquid clearly show through
-        bottle.pbrMetallicRoughness.setBaseColorFactor([0.005, 0.015, 0.42, 0.42]);
-        bottle.pbrMetallicRoughness.setRoughnessFactor(0.65);
-        bottle.pbrMetallicRoughness.setMetallicFactor(0.0);
-        if (bottle.setSpecularFactor) bottle.setSpecularFactor(0.08);
-      }
-
-      if (blueMats.length >= 2) {
-        const cap = blueMats[1].mat;
-        cap.setAlphaMode('BLEND');
-        cap.setDoubleSided(false);
-        // Lighter frosted periwinkle cap
-        cap.pbrMetallicRoughness.setBaseColorFactor([0.28, 0.32, 0.68, 0.45]);
-        cap.pbrMetallicRoughness.setRoughnessFactor(0.6);
-        cap.pbrMetallicRoughness.setMetallicFactor(0.0);
-        if (cap.setSpecularFactor) cap.setSpecularFactor(0.08);
+      // Apply deep navy blue glass ONLY to the main bottle body
+      if (bottleMat) {
+        bottleMat.setAlphaMode('BLEND');
+        bottleMat.setDoubleSided(false);
+        bottleMat.pbrMetallicRoughness.setBaseColorFactor([0.008, 0.025, 0.30, 0.55]);
+        bottleMat.pbrMetallicRoughness.setRoughnessFactor(0.18);
+        bottleMat.pbrMetallicRoughness.setMetallicFactor(0.0);
       }
     });
   </script>
 </body>
 </html>
-
