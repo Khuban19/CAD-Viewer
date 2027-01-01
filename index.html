@@ -3,7 +3,7 @@
 <head>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
-    body { margin: 0; background: #e8eaed; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
+    body { margin: 0; background: #eaedf0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
     model-viewer { width: 100vw; height: 100vh; }
     .controls {
       position: absolute;
@@ -12,6 +12,7 @@
       transform: translateX(-50%);
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
       gap: 6px;
       background: rgba(255, 255, 255, 0.94);
@@ -19,7 +20,7 @@
       border-radius: 16px;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
       z-index: 10;
-      max-width: 92vw;
+      max-width: 94vw;
     }
     .controls button {
       border: none;
@@ -30,10 +31,10 @@
       font-weight: 600;
       color: #1f2328;
       cursor: pointer;
-      white-space: nowrap;
     }
     .controls button:hover { background: #dfe3e8; }
     .controls button.active { background: #0a143d; color: #fff; }
+    .controls label { font-size: 11px; font-weight: 600; color: #444; display: flex; align-items: center; gap: 4px; }
   </style>
 </head>
 <body>
@@ -42,30 +43,34 @@
     min-camera-orbit="-Infinity 0deg auto"
     max-camera-orbit="Infinity 180deg auto"
     orientation="0deg 0deg -62deg"
-    camera-orbit="-145deg 84deg 120%"
+    camera-orbit="155deg 84deg 120%"
     environment-image="neutral" 
-    exposure="0.75" 
+    exposure="0.9" 
     tone-mapping="neutral" 
-    shadow-intensity="0.3"
-    shadow-softness="1.0">
+    shadow-intensity="0.45"
+    shadow-softness="0.8">
   </model-viewer>
 
   <div class="controls">
-    <button onclick="turn(-20)">◀ Left</button>
+    <button onclick="turn(-25)">◀ Left</button>
     <button onclick="resetFront()">Front</button>
-    <button onclick="turn(20)">Right ▶</button>
+    <button onclick="turn(25)">Right ▶</button>
     <button onclick="adjustTilt(-3)">Tilt ↺</button>
     <button onclick="adjustTilt(3)">Tilt ↻</button>
-    <button id="spinBtn" onclick="toggleSpin()">Auto-Spin</button>
+    <button id="spinBtn" onclick="toggleSpin()">Spin</button>
+    <label>Glass: <input id="glassSlider" type="range" min="0.15" max="0.85" step="0.05" value="0.38" style="width:65px;"></label>
   </div>
 
   <script>
     const viewer = document.getElementById('viewer');
     const spinBtn = document.getElementById('spinBtn');
+    const glassSlider = document.getElementById('glassSlider');
 
-    let theta = -145;
+    // 155deg swings around the left side where "Eternal" was hidden so "Eternal Hour" is dead center
+    let theta = 155;
     let phi = 84;
     let roll = -62;
+    let bottleMat = null;
 
     function updateOrbit() {
       viewer.autoRotate = false;
@@ -73,49 +78,49 @@
       viewer.cameraOrbit = `${theta}deg ${phi}deg 120%`;
     }
 
-    function turn(delta) {
-      theta += delta;
-      updateOrbit();
-    }
-
-    function adjustTilt(delta) {
-      roll += delta;
-      viewer.orientation = `0deg 0deg ${roll}deg`;
-    }
-
-    function resetFront() {
-      theta = -145;
-      phi = 84;
-      updateOrbit();
-    }
-
+    function turn(delta) { theta += delta; updateOrbit(); }
+    function adjustTilt(delta) { roll += delta; viewer.orientation = `0deg 0deg ${roll}deg`; }
+    function resetFront() { theta = 155; phi = 84; updateOrbit(); }
     function toggleSpin() {
       viewer.autoRotate = !viewer.autoRotate;
       spinBtn.classList.toggle('active', viewer.autoRotate);
     }
 
+    glassSlider.addEventListener('input', () => {
+      if (bottleMat) {
+        const a = parseFloat(glassSlider.value);
+        bottleMat.pbrMetallicRoughness.setBaseColorFactor([0.01, 0.025, 0.22, a]);
+      }
+    });
+
     viewer.addEventListener('load', () => {
+      const blues = [];
       viewer.model.materials.forEach((mat) => {
         const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
-
-        // Kill sharp specular hotspots across ALL materials
-        mat.pbrMetallicRoughness.setRoughnessFactor(1.0);
-        mat.pbrMetallicRoughness.setMetallicFactor(0.0);
-        if (mat.setSpecularFactor) mat.setSpecularFactor(0.0);
-
-        // 1. Main bottle glass -> Deep Navy Blue, 45% opacity so inner pink liquid shows clearly
-        if (b > 0.35 && r < 0.25 && g < 0.25) {
+        if (b > r && b > g) {
+          blues.push({ mat, sum: r + g + b });
+        } else if (!(r > 0.75 && g > 0.75 && b > 0.75)) {
+          // Inner liquid -> Soft light pink glow
           mat.setAlphaMode('BLEND');
           mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.008, 0.018, 0.14, 0.45]);
-        }
-        // 2. Inner liquid -> Light Pinkish glow
-        else if (!(r > 0.8 && g > 0.8 && b > 0.8) && !(b > 0.35 && g >= 0.25)) {
-          mat.setAlphaMode('BLEND');
-          mat.setDoubleSided(false);
-          mat.pbrMetallicRoughness.setBaseColorFactor([0.98, 0.48, 0.70, 0.78]);
+          mat.pbrMetallicRoughness.setBaseColorFactor([0.96, 0.50, 0.72, 0.80]);
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.35);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.0);
         }
       });
+
+      // Darkest blue material = main bottle glass
+      blues.sort((a, b) => a.sum - b.sum);
+      if (blues.length > 0) {
+        bottleMat = blues[0].mat;
+        bottleMat.setAlphaMode('BLEND');
+        bottleMat.setDoubleSided(false);
+        // Deep navy blue at 0.38 opacity with soft 3D glass sheen (0.28 roughness = smooth gradient, no harsh dots)
+        bottleMat.pbrMetallicRoughness.setBaseColorFactor([0.01, 0.025, 0.22, 0.38]);
+        bottleMat.pbrMetallicRoughness.setRoughnessFactor(0.28);
+        bottleMat.pbrMetallicRoughness.setMetallicFactor(0.05);
+        if (bottleMat.setSpecularFactor) bottleMat.setSpecularFactor(0.45);
+      }
     });
   </script>
 </body>
