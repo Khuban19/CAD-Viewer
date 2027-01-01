@@ -1,20 +1,35 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>  <style>
-    body { margin: 0; background: #e8ecef; font-family: sans-serif; }
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    body { margin: 0; background: #f2f4f7; }
     model-viewer { width: 100vw; height: 100vh; }
-    #msg { position: absolute; top: 10px; left: 10px; background: white; padding: 6px 12px; border-radius: 6px; z-index: 10; }
   </style>
 </head>
 <body>
-  <div id="msg">Loading 3D model...</div>
-  <model-viewer id="viewer" src="Perfume_bottle_without_lights.glb" camera-controls auto-rotate shadow-intensity="1"></model-viewer>
+  <model-viewer id="viewer" src="Perfume_bottle.glb" 
+    camera-controls auto-rotate 
+    environment-image="neutral" 
+    exposure="1.1" 
+    tone-mapping="neutral" 
+    shadow-intensity="0.8">
+  </model-viewer>
+
   <script>
-    const v = document.getElementById('viewer');
-    const m = document.getElementById('msg');
-    v.addEventListener('load', () => m.style.display = 'none');
-    v.addEventListener('error', (e) => m.textContent = 'Error loading GLB: ' + JSON.stringify(e.detail));
+    const viewer = document.getElementById('viewer');
+    viewer.addEventListener('load', () => {
+      for (const mat of viewer.model.materials) {
+        // Detects the dark blue outer bottle material and turns it into clear tinted glass
+        const [r, g, b] = mat.pbrMetallicRoughness.baseColorFactor;
+        if (b > r * 1.5 && b > g * 1.5) {
+          mat.setAlphaMode('BLEND');
+          mat.pbrMetallicRoughness.setBaseColorFactor([r, g, b, 0.28]); // 0.28 = 28% opacity
+          mat.pbrMetallicRoughness.setRoughnessFactor(0.08);
+          mat.pbrMetallicRoughness.setMetallicFactor(0.05);
+        }
+      }
+    });
   </script>
 </body>
 </html>
